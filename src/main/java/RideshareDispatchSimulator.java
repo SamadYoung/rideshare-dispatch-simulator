@@ -1,7 +1,4 @@
-import java.util.ArrayDeque;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.PriorityQueue;
+import java.util.*;
 
 public class RideshareDispatchSimulator {
     private final PriorityQueue<Event> eventPriorityQueue = new PriorityQueue<>();
@@ -24,6 +21,50 @@ public class RideshareDispatchSimulator {
 
         }
     }
+
+    private void startRide(RideRequest request, Driver driver, double now){
+        double wait = now - request.getRequestTimestamp();
+        totalWaitTime += wait;
+        ridesStarted ++;
+        double finishTime = now + request.getDurationMinutes();
+        eventPriorityQueue.add(new RideFinishedEvent(finishTime, driver, request));
+    }
+
+    private void handleRequest(RideRequestEvent event){
+        if (!availableDrivers.isEmpty()) {
+            Driver driver = availableDrivers.poll();
+            startRide(event.getRequest(), driver, event.getTime());
+        } else {
+            waitingRequest.add(event.getRequest());
+        }
+
+    }
+    private void handleFinish(RideFinishedEvent event){
+
+        Driver returnedDriver = event.getDriver();
+
+        returnedDriver.finishRide();
+
+        if (!waitingRequest.isEmpty()){
+            RideRequest next = waitingRequest.poll();
+            startRide(next, returnedDriver, event.getTime());
+        } else {
+            availableDrivers.add(returnedDriver);
+
+        }
+    }
+    public void run(){
+        while (!eventPriorityQueue.isEmpty()){
+            Event event = eventPriorityQueue.poll();
+            if (event instanceof RideRequestEvent request){
+                handleRequest(request);
+            }
+            else if (event instanceof RideFinishedEvent rideFinishedEvent){
+                handleFinish(rideFinishedEvent);
+            }
+        }
+    }
+
 }
 
 
