@@ -1,4 +1,5 @@
 import java.util.*;
+import java.util.Random;
 
 public class RideshareDispatchSimulator {
     private final PriorityQueue<Event> eventPriorityQueue = new PriorityQueue<>();
@@ -62,6 +63,22 @@ public class RideshareDispatchSimulator {
             else if (event instanceof RideFinishedEvent rideFinishedEvent){
                 handleFinish(rideFinishedEvent);
             }
+        }
+    }
+
+    public void generateRequest(int numberOfRides, Random random){
+        if (numberOfRides <= 0){
+            throw new IllegalArgumentException("Number of rides must be more than 0");
+        }
+
+        RideType[] types = RideType.values();
+        for (int i = 1; i <= numberOfRides; i++){
+            double requestTime = random.nextDouble(60);
+            double distance = random.nextDouble(19) + 1 ;
+            RideType type = types[random.nextInt(types.length)];
+            RideRequest request = new RideRequest("Customer " + i, "Start",
+                    "End", distance, requestTime, type);
+            eventPriorityQueue.add(new RideRequestEvent(request));
         }
     }
 
