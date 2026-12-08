@@ -1,9 +1,11 @@
 import java.util.*;
+import java.util.concurrent.ConcurrentLinkedDeque;
+import java.util.concurrent.PriorityBlockingQueue;
 
 public class RideshareDispatchSimulator {
-    private final PriorityQueue<Event> eventPriorityQueue = new PriorityQueue<>();
-    private final PriorityQueue<RideRequest> waitingRequest = new PriorityQueue<>();
-    private final ArrayDeque<Driver> availableDrivers = new ArrayDeque<>();
+    private final PriorityBlockingQueue<Event> eventPriorityQueue = new PriorityBlockingQueue<>();
+    private final PriorityBlockingQueue<RideRequest> waitingRequest = new PriorityBlockingQueue<>();
+    private final ConcurrentLinkedDeque<Driver> availableDrivers = new ConcurrentLinkedDeque<>();
     private final List<Driver> drivers = new ArrayList<>();
     private double totalWaitTime;
     private int ridesStarted;
@@ -32,8 +34,9 @@ public class RideshareDispatchSimulator {
     }
 
     private void handleRequest(RideRequestEvent event){
-        if (!availableDrivers.isEmpty()) {
-            Driver driver = availableDrivers.poll();
+
+        Driver driver = availableDrivers.poll();
+        if (driver != null) {
             startRide(event.getRequest(), driver, event.getTime());
         } else {
             waitingRequest.add(event.getRequest());
@@ -45,9 +48,9 @@ public class RideshareDispatchSimulator {
         Driver returnedDriver = event.getDriver();
 
         returnedDriver.finishRide();
+        RideRequest next = waitingRequest.poll();
 
-        if (!waitingRequest.isEmpty()){
-            RideRequest next = waitingRequest.poll();
+        if (next != null){
             startRide(next, returnedDriver, event.getTime());
         } else {
             availableDrivers.add(returnedDriver);
