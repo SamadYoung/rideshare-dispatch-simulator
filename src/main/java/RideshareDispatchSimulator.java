@@ -1,5 +1,4 @@
 import java.util.*;
-import java.util.Random;
 
 public class RideshareDispatchSimulator {
     private final PriorityQueue<Event> eventPriorityQueue = new PriorityQueue<>();
@@ -8,6 +7,7 @@ public class RideshareDispatchSimulator {
     private final List<Driver> drivers = new ArrayList<>();
     private double totalWaitTime;
     private int ridesStarted;
+
 
     public RideshareDispatchSimulator(int numberOfDrivers) {
 
@@ -81,6 +81,51 @@ public class RideshareDispatchSimulator {
             eventPriorityQueue.add(new RideRequestEvent(request));
         }
     }
+
+    public double getAverageWaitTime(){
+        if (ridesStarted == 0){
+            return 0;
+        }
+        return totalWaitTime / ridesStarted;
+    }
+
+    public double getAverageRidesPerDriver(){
+        return (double) ridesStarted / drivers.size();
+    }
+
+    public static void main(String[] args){
+        Scanner scanner = new Scanner(System.in);
+
+        int userDriverCount = 0;
+
+        while (userDriverCount < 1){
+            System.out.println("Please enter how many drivers you would like: ");
+
+            try {
+                userDriverCount = scanner.nextInt();
+
+                if (userDriverCount < 1){
+                    System.out.println("Please enter at least 1 driver.");
+                }
+            } catch (InputMismatchException e){
+                System.out.println("Invalid input. Please enter a whole number. ");
+                scanner.next(); // Discard invalid input
+            }
+        }
+
+        int[] simulationRuns = {25, 100, 250};
+        for (int runs : simulationRuns){
+            RideshareDispatchSimulator simulator = new RideshareDispatchSimulator(userDriverCount);
+            simulator.generateRequest(runs, new Random(42));
+            simulator.run();
+            System.out.println("Rides: " + runs + " | Avg wait: " +
+                    String.format("%.2f", simulator.getAverageWaitTime())
+            + " min | Avg rides/driver: " +
+                    String.format("%.2f", simulator.getAverageRidesPerDriver()));
+        }
+    }
+
+
 
 }
 
