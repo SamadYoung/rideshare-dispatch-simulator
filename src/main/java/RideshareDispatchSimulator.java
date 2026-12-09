@@ -1,17 +1,17 @@
 import java.util.*;
-import java.util.concurrent.ConcurrentLinkedDeque;
-import java.util.concurrent.PriorityBlockingQueue;
+import java.util.concurrent.*;
 
 public class RideshareDispatchSimulator {
     private final PriorityBlockingQueue<Event> eventPriorityQueue = new PriorityBlockingQueue<>();
-    private final PriorityBlockingQueue<RideRequest> waitingRequest = new PriorityBlockingQueue<>();
+    private final PriorityBlockingQueue<RideRequest> waitingRequest;
     private final ConcurrentLinkedDeque<Driver> availableDrivers = new ConcurrentLinkedDeque<>();
     private final List<Driver> drivers = new ArrayList<>();
     private double totalWaitTime;
     private int ridesStarted;
 
 
-    public RideshareDispatchSimulator(int numberOfDrivers) {
+    public RideshareDispatchSimulator(int numberOfDrivers, Comparator<RideRequest> strategy) {
+        waitingRequest = new PriorityBlockingQueue<>(11, strategy);
 
         if (numberOfDrivers <= 0){
             throw new IllegalArgumentException("Must be 1 or more number of drivers");
@@ -27,8 +27,11 @@ public class RideshareDispatchSimulator {
 
     private void startRide(RideRequest request, Driver driver, double now){
         double wait = now - request.getRequestTimestamp();
-        totalWaitTime += wait;
-        ridesStarted ++;
+
+        synchronized (this) {
+            totalWaitTime += wait;
+            ridesStarted++;
+        }
         double finishTime = now + request.getDurationMinutes();
         eventPriorityQueue.add(new RideFinishedEvent(finishTime, driver, request));
     }
@@ -74,29 +77,30 @@ public class RideshareDispatchSimulator {
             throw new IllegalArgumentException("Number of rides must be more than 0");
         }
 
-        RideType[] types = RideType.values();
         for (int i = 1; i <= numberOfRides; i++){
-            double requestTime = random.nextDouble(60);
-            double distance = random.nextDouble(19) + 1 ;
-            RideType type = types[random.nextInt(types.length)];
-            RideRequest request = new RideRequest("Customer " + i, "Start",
-                    "End", distance, requestTime, type);
-            eventPriorityQueue.add(new RideRequestEvent(request));
+            addRequest(RideRequestFactory.createRandom(i, random));
         }
     }
 
-    public double getAverageWaitTime(){
+    public void addRequest(RideRequest request){
+        eventPriorityQueue.add(new RideRequestEvent(request));
+    }
+
+    public synchronized double getAverageWaitTime(){
         if (ridesStarted == 0){
             return 0;
         }
         return totalWaitTime / ridesStarted;
     }
 
-    public double getAverageRidesPerDriver(){
-        return (double) ridesStarted / drivers.size();
+    public synchronized double getAverageRidesPerDriver(){
+        int totalRides = drivers.stream()
+                .mapToInt(Driver::getRidesCompleted)
+                .sum();
+        return (double) totalRides / drivers.size();
     }
 
-    public static void main(String[] args){
+    public static void main(String[] args) throws ExecutionException, InterruptedException {
         Scanner scanner = new Scanner(System.in);
 
         int userDriverCount = 0;
@@ -117,16 +121,38 @@ public class RideshareDispatchSimulator {
         }
 
         int[] simulationRuns = {25, 100, 250};
-        for (int runs : simulationRuns){
-            RideshareDispatchSimulator simulator = new RideshareDispatchSimulator(userDriverCount);
-            simulator.generateRequest(runs, new Random(42));
-            simulator.run();
-            System.out.println("Rides: " + runs + " | Avg wait: " +
-                    String.format("%.2f", simulator.getAverageWaitTime())
-            + " min | Avg rides/driver: " +
-                    String.format("%.2f", simulator.getAverageRidesPerDriver()));
+
+        ExecutorService pool = Executors.newFixedThreadPool(simulationRuns.length);
+
+        List<Future<RideshareDispatchSimulator>> tickets = new ArrayList<>();
+
+        final int driverCount = userDriverCount;
+
+        for (int rideCount : simulationRuns) {
+            tickets.add(pool.submit(() -> {
+                RideshareDispatchSimulator simulator =
+                        new RideshareDispatchSimulator(driverCount, DispatchStrategies.RIDE_TYPE_FIRST);
+
+                simulator.generateRequest(rideCount, new Random(42));
+                simulator.run();
+
+                return simulator;
+            }));
+        }
+
+        pool.shutdown();
+
+        for (int i = 0; i < simulationRuns.length; i++) {
+            RideshareDispatchSimulator finished = tickets.get(i).get();
+
+            System.out.println("Rides: " + simulationRuns[i] + " | Avg wait: " +
+                    String.format("%.2f", finished.getAverageWaitTime())
+                    + " min | Avg rides/driver: " +
+                    String.format("%.2f", finished.getAverageRidesPerDriver()));
         }
     }
+
+
 
 
 
