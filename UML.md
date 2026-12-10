@@ -97,6 +97,7 @@ classDiagram
       -List~Driver~ drivers
       -double totalWaitTime
       -int ridesStarted
+      -double totalRideTime
       +RideshareDispatchSimulator(int numberOfDrivers, Comparator~RideRequest~ strategy)
       +addRequest(RideRequest request) void
       +generateRequest(int numberOfRides, Random random) void
@@ -105,6 +106,7 @@ classDiagram
       -handleFinish(RideFinishedEvent event) void
       -startRide(RideRequest request, Driver driver, double now) void
       +getAverageWaitTime() double
+      +getAverageRideTime() double
       +getAverageRidesPerDriver() double
       +main(String[] args)$ void
     }

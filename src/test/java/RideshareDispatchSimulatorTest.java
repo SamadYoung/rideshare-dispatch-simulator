@@ -24,6 +24,7 @@ class RideshareDispatchSimulatorTest {
 
         assertEquals(3.5, simulator.getAverageWaitTime(), 0.001);       // (0 + 7) / 2
         assertEquals(2.0, simulator.getAverageRidesPerDriver(), 0.001);
+        assertEquals(10.0, simulator.getAverageRideTime(), 0.001);      // both rides are 10 mi
     }
 
     @Test
