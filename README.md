@@ -15,9 +15,9 @@ parallel, and prints the **average wait time**, **average ride time** and **aver
 
 ## How to run
 
-**IntelliJ:** open the `RideShareSimulator` folder, then run `main` in `RideshareDispatchSimulator`.
+**IntelliJ:** open the project folder, then run `main` in `RideshareDispatchSimulator`.
 
-**Command line** (from the `RideShareSimulator` folder):
+**Command line** (from the project folder):
 ```
 javac -d out src/main/java/*.java
 java -cp out RideshareDispatchSimulator
